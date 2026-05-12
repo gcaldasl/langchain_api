@@ -7,7 +7,7 @@ from config import Settings
 from schemas.response import AnswerResponse, ErrorResponse
 from services.loader import load_and_split
 from services.vectorstore import build_faiss_retriever
-from services.chain import build_qa_chain
+from services.chain import build_qa_chain, answer_parser
 
 router = APIRouter(prefix="/qa", tags=["qa"])
 
@@ -40,8 +40,11 @@ async def ask(
             settings.retriever_k,
         )
         chain = build_qa_chain(retriever, settings.openai_model, settings.openai_api_key)
-        answer = await asyncio.to_thread(chain.invoke, question)
-        return AnswerResponse(answer=answer)
+        raw = await asyncio.to_thread(chain.invoke, question)
+        try:
+            return answer_parser.parse(raw)
+        except Exception:
+            return AnswerResponse(answer=raw, confidence="low", source_pages=[])
 
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
