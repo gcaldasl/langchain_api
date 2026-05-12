@@ -1,8 +1,11 @@
 from fastapi import FastAPI
+from routers import qa
 
-app = FastAPI()
+app = FastAPI(title="LangChain Q&A API", version="0.1.0")
+
+app.include_router(qa.router)
 
 
 @app.get("/")
-def read_root():
-    return {"message": "Hello World"}
+def health():
+    return {"status": "ok"}
