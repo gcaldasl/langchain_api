@@ -8,7 +8,10 @@ class Settings(BaseSettings):
     chunk_size: int = 1000
     chunk_overlap: int = 150
     retriever_k: int = 4
-    vector_store: str = "faiss"
+    vector_store: str = "chroma"
+    chroma_path: str = "./chroma_db"
+    pinecone_api_key: str = ""
+    pinecone_index_name: str = "langchain-qa"
     model_config = SettingsConfigDict(env_file=".env")
 
 
