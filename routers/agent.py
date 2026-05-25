@@ -4,6 +4,8 @@ from fastapi import APIRouter, HTTPException, Depends
 from schemas.request import ChatRequest
 from schemas.response import ErrorResponse
 from services.agent import build_agent, session_config, delete_session
+from services.ingest import get_status
+from services.vectorstore import build_chroma_retriever
 from config import Settings
 
 router = APIRouter(prefix="/agent", tags=["agent"])
@@ -19,7 +21,13 @@ async def chat(
     settings: Settings = Depends(get_settings),
 ) -> dict:
     try:
-        agent = build_agent(settings.openai_model, settings.openai_api_key)
+        retriever = None
+        if request.file_id:
+            record = get_status(request.file_id)
+            if record and record["status"] == "ready":
+                retriever = build_chroma_retriever(request.file_id, settings)
+
+        agent = build_agent(settings.openai_model, settings.openai_api_key, retriever=retriever)
         config = session_config(request.session_id)
         result = await asyncio.to_thread(
             agent.invoke,
